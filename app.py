@@ -18,6 +18,10 @@ inicializar_estado()
 # --- MEMORIA GLOBAL ---
 if 'horario_db' not in st.session_state:
     st.session_state['horario_db'] = pd.DataFrame(columns=['Carrera', 'Semestre', 'Día', 'Hora', 'Materia', 'Aula', 'Docente'])
+if 'max_bloques_docente_dia' not in st.session_state:
+    st.session_state['max_bloques_docente_dia'] = 4
+if 'max_huecos_semestre_dia' not in st.session_state:
+    st.session_state['max_huecos_semestre_dia'] = 2
 
 # 2. Sidebar (Minimalista)
 with st.sidebar:
@@ -29,7 +33,13 @@ with st.sidebar:
     if st.session_state['materias']:
         carreras_encontradas = sorted(list(set([str(m.get('carrera', 'Sistemas')) for m in st.session_state['materias']])))
     else:
-        carreras_encontradas = ["Sistemas", "Computación", "Diseño Industrial", "Civil"]
+        carreras_encontradas = [
+            "Ingeniería Civil",
+            "Diseño Industrial",
+            "Computación",
+            "Sistemas de Información",
+            "Ingeniería Mecánica",
+        ]
         
     carrera_activa = st.selectbox("Selecciona tu carrera", carreras_encontradas)
     
@@ -226,6 +236,24 @@ elif menu == "🚀 Generar Horario":
     
     st.write("")
     col_opt, col_check = st.columns([1, 2])
+    max_bloques_docente_dia = col_check.number_input(
+        "Max bloques por docente/dia",
+        min_value=1,
+        max_value=8,
+        value=int(st.session_state['max_bloques_docente_dia']),
+        step=1,
+        help="Limite diario de bloques de 2 horas por docente.",
+        key="max_bloques_docente_dia",
+    )
+    max_huecos_semestre_dia = col_check.number_input(
+        "Max huecos por semestre/dia",
+        min_value=0,
+        max_value=5,
+        value=int(st.session_state['max_huecos_semestre_dia']),
+        step=1,
+        help="0 elimina huecos internos; 2 permite hasta 2 bloques libres entre primera y ultima clase.",
+        key="max_huecos_semestre_dia",
+    )
     
     
     if col_opt.button("✨ Optimizar Ahora"):
@@ -237,7 +265,8 @@ elif menu == "🚀 Generar Horario":
                 st.session_state['aulas'], 
                 carrera_activa, 
                 slots_ocupados=bloqueos_set,
-            
+                max_bloques_docente_dia=int(max_bloques_docente_dia),
+                max_huecos_semestre_dia=int(max_huecos_semestre_dia),
             )
             
             if df_nuevo is not None:
